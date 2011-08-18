@@ -109,10 +109,10 @@ hooksfile in the global section of your config. Per default this points to `~/.a
 For every command X, the callable 'pre_X' will be called before X and 'post_X' afterwards.
 
 When a hook gets called, it receives instances of
-1) alot.ui.UI, the main user interface object that can prompt etc.
-2) alot.db.DBManager, the applications database manager
-3) alot.account.AccountManager, can be used to look up account info
-4) alot.settings.config, a configparser to access the user's config
+ 1. alot.ui.UI, the main user interface object that can prompt etc.
+ 2. alot.db.DBManager, the applications database manager
+ 3. alot.account.AccountManager, can be used to look up account info
+ 4. alot.settings.config, a configparser to access the users config
 
 As an example, consider this pre-hook for the exit command,
 that logs a personalized goodby message:
