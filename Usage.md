@@ -1,5 +1,4 @@
 #Usage
-
 In all views, arrows, page-up/down, j,k and space can be used to move the focus.
 Escape cancels prompts. You can hit ":" at any time and type in commands
 to the prompt. Any commandline can be mapped by using the "MODE-maps" sections
@@ -53,7 +52,6 @@ in the config file. These are the default keymaps:
     g = groupreply
     r = reply
 
-
 ##Config
 Just like offlineimap or notmuch itself, alot reads a config file in the "INI" syntax:
 It consists of some sections whose names are given in square brackets, followed by
@@ -101,7 +99,6 @@ to use a sendmail command different from 'sendmail', specify it as `sendmail_com
 after successfully sending them. You can use mbox, maildir, mh, babyl and mmdf
 in the protocol part of the url.
 
-
 ##Hooks
 Before and after every command execution, alot calls this commands pre/post hook:
 Hooks are python callables with arity 4 that live in a module specified by
@@ -109,6 +106,7 @@ hooksfile in the global section of your config. Per default this points to `~/.a
 For every command X, the callable 'pre_X' will be called before X and 'post_X' afterwards.
 
 When a hook gets called, it receives instances of
+
  1. alot.ui.UI, the main user interface object that can prompt etc.
  2. alot.db.DBManager, the applications database manager
  3. alot.account.AccountManager, can be used to look up account info
