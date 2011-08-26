@@ -5,8 +5,8 @@ Alot depends on development versions of notmuch and urwid.
 Note that due to restrictions on argparse and subprocess,
 you need to run *python v>=2.7*.
 
-1. urwid
---------
+urwid
+-----
 make sure you have urwid V>= 1.0::
 
     git clone http://github.com/wardi/urwid
@@ -17,9 +17,9 @@ It seems you need the python headers for this.
 On debian/ubuntu\:::
     aptitude install python2.7-dev
 
-2. notmuch
-----------
-install notmuch *and* python bindings from git\:::
+notmuch
+-------
+install notmuch *and* python bindings from git:
 
     git clone git://notmuchmail.org/git/notmuch
     cd notmuch
@@ -29,9 +29,9 @@ install notmuch *and* python bindings from git\:::
     cd bindings/python
     sudo python setup.py install
 
-3. alot
--------
-get alot and install it from git\:::
+alot
+----
+get alot and install it from git:
 
     git clone git://github.com/pazz/alot alot
     cd alot
@@ -45,7 +45,7 @@ All text parts and headers of outgoing emails are converted to utf-8,
 notmuch tagstrings, edited emails and config files are interpreted as utf-8.
 
 All configs are optional, but if you want to send mails you need to
-specify at least one account section in you config\:::
+specify at least one account section in you config:
 
     [account uoe]
     realname = Your Name
