@@ -7,27 +7,31 @@ you need to run *python v>=2.7*.
 
 urwid
 -----
-make sure you have urwid V>= 1.0::
+make sure you have
 
     git clone http://github.com/wardi/urwid
     cd urwid
     sudo python setup.py install
 
 It seems you need the python headers for this.
-On debian/ubuntu\:::
+On debian/ubuntu:
+
     aptitude install python2.7-dev
+
 
 notmuch
 -------
 install notmuch *and* python bindings from git:
 
     git clone git://notmuchmail.org/git/notmuch
+
     cd notmuch
     ./configure
     make
     sudo make install
     cd bindings/python
     sudo python setup.py install
+
 
 alot
 ----
