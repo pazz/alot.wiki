@@ -132,7 +132,7 @@ If you specified `abook_command`, it will be used for tab completion in queries 
 and in message composition. The command will be called with your prefix as only argument
 and its output is searched for name-email pairs. The regular expression used here
 defaults to `(?P<email>.+?@.+?)\s+(?P<name>.+)`, which makes it work nicely with `abook --mutt-query`.
-You can tune this using the `abook_regexp` option (beware Commandparsers escaping semantic!).
+You can tune this using the `abook_regexp` option (beware CommandParsers escaping semantics!).
 
 
 Hooks
@@ -165,6 +165,7 @@ def pre_exit(aman=None, log=None, **rest):
 ```
 
 Apart from command pre and posthooks, the following hooks will be interpreted:
+
  * `reply_prefix(realname, address, timestamp, **kwargs)`
    Is used to reformat the first indented line in a reply message.
    Should return a string and defaults to 'Quoting %s (%s)\n' % (realname, timestamp)
