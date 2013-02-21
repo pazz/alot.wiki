@@ -1,5 +1,6 @@
+# User-Contributed Hooks
 
-# Auto-Bcc
+## Auto-Bcc
 https://github.com/pazz/alot/issues/563#issuecomment-13717496
 ```
 def pre_envelope_send(ui, dbm):                                                 
@@ -11,7 +12,7 @@ def pre_envelope_send(ui, dbm):
 ```
 
 
-# Check for missing attachment before sending:
+## Check for missing attachment before sending:
 https://github.com/pazz/alot/issues/395#issuecomment-13859844
 ```
 from twisted.internet.defer import inlineCallbacks
