@@ -27,3 +27,29 @@ def pre_envelope_send(ui, dbm):
         if not (yield ui.choice(msg, select='yes')) == 'yes':
             raise Exception()
 ```
+
+## Change From: address based on destination
+Sometimes you want to change your From address based on where is the destination. I.e. you want to use work email address for company domain, project email address when addressing some mailing list and personal address otherwise. This will override every other setting:
+```
+import re
+
+transitions = [
+    ('.*work-domain\.com.*',
+     'Your Name <from@work-domain.com>'),
+    ('.*devel-list@project.com.*',
+     'Your Name <from@project.com>')
+    ]
+
+addr_trans = []
+for addr, fr in transitions:
+    addr_trans.append((re.compile("(To|Cc): %s" % addr, re.MULTILINE),
+                       "From: %s" % fr))
+
+def pre_edit_translate(bodytext, ui, dbm):
+    fromre = re.compile('^From: .*$', re.MULTILINE)
+    for addr, new_from in addr_trans:
+        if addr.search(bodytext):
+            bodytext = re.sub(fromre, new_from,
+                              bodytext)
+    return bodytext
+```
