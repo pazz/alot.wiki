@@ -12,7 +12,7 @@ def pre_envelope_send(ui, dbm):
 ```
 
 
-## Check for missing attachment before sending:
+## Check for missing attachment before sending
 https://github.com/pazz/alot/issues/395#issuecomment-13859844
 ```
 from twisted.internet.defer import inlineCallbacks
@@ -52,4 +52,34 @@ def pre_edit_translate(bodytext, ui, dbm):
             bodytext = re.sub(fromre, new_from,
                               bodytext)
     return bodytext
+```
+
+## Manually marking a Github notification as read
+Github automatically marks a notification as read if one views the corresponding
+email in a html-aware mailclient. This is done by a getting a small invisible 1-pixel
+beacon image. alot does not download this image per default. If you want to manually
+mark some github notification as seen, you can define the hook below and triger
+it using `call`:
+
+```python
+import re
+import urllib2
+
+
+def github_mark_read(ui):
+    msg = ui.current_buffer.get_selected_message()
+    msgtext = str(msg.get_email())
+    r = r"img src='(https://github.com/notifications/beacon/.*.gif)'"
+    beacons = re.findall(r, msgtext)
+    if beacons:
+        urllib2.urlopen(beacons[0])
+        ui.notify('removed from github notifications:\n %s' % beacons[0])
+```
+If you want to mark the focussed message (in thread mode) as read by hitting `$`,
+add the following to the binding section of the config:
+
+```
+[[bindings]]
+  [[thread]]
+    $ = call hooks.github_mark_read(ui)
 ```
