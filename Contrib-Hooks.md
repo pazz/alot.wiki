@@ -83,3 +83,68 @@ add the following to the binding section of the config:
   [[thread]]
     $ = call hooks.github_mark_read(ui)
 ```
+
+## Automatically construct list unsubscribe mails
+https://github.com/pazz/alot/issues/656
+
+This allows to construct unsubscribe mails for mailing lists by
+checking if (in thread mode) the currently highlighted message has a `List-unsubscribe`
+header that contains a mailto-string.
+The `parse_mailto` helper is also available as `alot.helpers.parse_mailto`.
+
+With the hooks defines as below, use `call hooks.unsubscribe()` to trigger the function.
+This can of course also be bound to a keypress.
+
+```python
+def mailto(mailto_str):
+    """
+    Interpret mailto-string
+    :param mailto_str: the string to interpret. Must conform to :rfc:2368.
+    :return: pair headers,body. headers is a dict mapping str to lists of str,
+             body is a str.
+    :rtype: (dict(str-->[str,..], str)
+    """
+    import urllib
+    mtrexp = r'mailto:(.*?)[\?\&]([\w\&\=]*)'
+    M = re.search(mtrexp, mailto_str)
+    if M is not None:
+        to = urllib.unquote(M.group(1))
+        parms = M.group(2).split('&')
+
+        parms = dict(s.split('=') for s in parms)
+
+        body = u''
+        headers = {}
+        headers['To'] = [to]
+        for k, v in parms.items():
+            if k is 'body':
+                body = urllib.unquote(parms.get('body', u''))
+            else:
+                headers[k] = [urllib.unquote(v)]
+        return (headers, body)
+    else:
+        return (None, None)
+
+def unsubscribe():
+    from alot.db.envelope import Envelope
+    from alot.buffers import EnvelopeBuffer
+    msg = ui.current_buffer.get_selected_message()
+    e = msg.get_email()
+    uheader = e['List-Unsubscribe']
+    dtheader = e.get('Delivered-To', None)
+
+    if uheader is not None:
+        M = re.search(r'(mailto:\S*[\?\&][\&\=\w]*)', uheader)
+        if M is not None:
+            mtstring = M.group(1)
+            headers, body = mailto(mtstring)
+            if headers is not None:
+                if dtheader is not None:
+                    headers['From'] = [dtheader]
+
+                env = Envelope(bodytext=body, headers=headers)
+                ui.buffer_open(EnvelopeBuffer(ui, env))
+    else:
+        ui.notify('focussed mail contains no \'List-Unsubscribe\' header',
+                  'error')
+```
