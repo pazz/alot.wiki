@@ -96,7 +96,9 @@ header that contains a mailto-string.
 With the hooks defines as below, use `call hooks.unsubscribe()` to trigger the function.
 This can of course also be bound to a keypress.
 
+
 ```python
+
 def unsubscribe():
     """ 
     Unsubscribe from a mailing list.
