@@ -98,7 +98,6 @@ This can of course also be bound to a keypress.
 
 
 ```python
-
 def unsubscribe():
     """ 
     Unsubscribe from a mailing list.
@@ -124,4 +123,4 @@ def unsubscribe():
     else:
         ui.notify('focussed mail contains no \'List-Unsubscribe\' header',
                   'error')
-```                                                                                               
+```
