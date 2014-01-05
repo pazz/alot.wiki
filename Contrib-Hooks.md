@@ -87,8 +87,8 @@ add the following to the binding section of the config:
 ## Automatically construct list unsubscribe mails
 https://github.com/pazz/alot/issues/656
 
-Recent branches of alot contain helpers
-`alot.helper.parse_mailto` and `alot.helper.mailto_to_envelope`.
+Recent branches of alot (`0.3.5-feature-mailto-666`)
+contain helpers `alot.helper.parse_mailto` and `alot.helper.mailto_to_envelope`.
 The hook below uses those to construct unsubscribe mails for mailing lists by
 checking if (in thread mode) the currently highlighted message has a `List-unsubscribe`
 header that contains a mailto-string.
