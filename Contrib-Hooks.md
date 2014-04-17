@@ -135,7 +135,8 @@ def unsubscribe():
 
 the hook code is below. It uses google translate via goslate: https://pypi.python.org/pypi/goslate .
 
-```def translate(ui, targetlang='en'):
+```
+def translate(ui, targetlang='en'):
     # get msg content
     msg = ui.current_buffer.get_selected_message()
     msgtext = msg.accumulate_body()
