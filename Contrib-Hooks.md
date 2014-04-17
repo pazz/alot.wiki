@@ -124,3 +124,32 @@ def unsubscribe():
         ui.notify('focussed mail contains no \'List-Unsubscribe\' header',
                   'error')
 ```
+
+## Translate Message body via google translate (goslate):
+
+```
+[bindings]
+[[thread]]
+', t' = "call hooks.translate(ui)"
+```
+
+the hook code is below. It uses google translate via goslate: https://pypi.python.org/pypi/goslate .
+
+```def translate(ui, targetlang='en'):
+    # get msg content
+    msg = ui.current_buffer.get_selected_message()
+    msgtext = msg.accumulate_body()
+
+    # translate
+    import goslate
+    gs = goslate.Goslate()
+    tmsg = gs.translate(msgtext, targetlang)
+
+    # replace message widgets content
+    mt=ui.current_buffer.get_selected_messagetree()
+    mt.replace_bodytext(tmsg)
+    mt.refresh()
+
+    # refresh the thread buffer
+    ui.current_buffer.refresh()
+```
