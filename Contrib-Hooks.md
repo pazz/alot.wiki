@@ -154,3 +154,31 @@ def translate(ui, targetlang='en'):
     # refresh the thread buffer
     ui.current_buffer.refresh()
 ```
+
+## reply to an email with GPG inline encryption
+
+Alot will currently show incline encrypted PGP emails as is. See issue #684 for more details.
+
+To read such emails, the following keybinding can be used:
+
+```
+[bindings]
+    [[thread]]
+        d = pipeto 'gpg --use-agent -d | less'
+```
+
+To reply to them, you can use the following hook:
+
+```python
+from alot.settings import settings
+import alot.crypto as crypto
+
+def text_quote(message):
+    lines = message.splitlines()
+    if lines[0] == '-----BEGIN PGP MESSAGE-----' \
+            and lines[-1] == '-----END PGP MESSAGE-----':
+        sigs, d = crypto.decrypt_verify(message)
+        message = d
+    quote_prefix = settings.get('quote_prefix')
+    return "\n".join([quote_prefix + line for line in message.splitlines()])
+```
