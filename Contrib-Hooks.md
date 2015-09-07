@@ -175,7 +175,7 @@ import alot.crypto as crypto
 
 def text_quote(message):
     lines = message.splitlines()
-    if lines[0] == '-----BEGIN PGP MESSAGE-----' \
+    if len(lines) > 0 and lines[0] == '-----BEGIN PGP MESSAGE-----' \
             and lines[-1] == '-----END PGP MESSAGE-----':
         sigs, d = crypto.decrypt_verify(message)
         message = d
