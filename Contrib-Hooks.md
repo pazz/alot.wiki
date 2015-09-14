@@ -155,9 +155,9 @@ def translate(ui, targetlang='en'):
     ui.current_buffer.refresh()
 ```
 
-## reply to an email with GPG inline encryption
+## read a PGP incline-encrypted email
 
-Alot will currently show incline encrypted PGP emails as is. See issue #684 for more details.
+Alot will currently show inline encrypted PGP emails as is. See issue #684 for more details.
 
 To read such emails, the following keybinding can be used:
 
@@ -167,18 +167,31 @@ To read such emails, the following keybinding can be used:
         d = pipeto 'gpg --use-agent -d | less'
 ```
 
-To reply to them, you can use the following hook:
+## reply to an email with PGP inline encryption or with PGP inline signature
+
+To automatically decrypt PGP encrypted emails or remove the PGP header and signature from PGP signed emails, the following hook can be used:
 
 ```python
 from alot.settings import settings
 import alot.crypto as crypto
+from alot import errors
 
 def text_quote(message):
     lines = message.splitlines()
     if len(lines) > 0 and lines[0] == '-----BEGIN PGP MESSAGE-----' \
             and lines[-1] == '-----END PGP MESSAGE-----':
-        sigs, d = crypto.decrypt_verify(message)
-        message = d
+        try:
+            sigs, d = crypto.decrypt_verify(message.encode('utf-8'))
+            message = d.decode('utf8')
+        except errors.GPGProblem:
+            pass
+    elif len(lines) > 0 and lines[0] == '-----BEGIN PGP SIGNED MESSAGE-----' \
+            and lines[-1] == '-----END PGP SIGNATURE-----':
+        # gpgme does not seem to be able to extract the plain text part of a signed message
+        import gnupg
+        gpg = gnupg.GPG()
+        d = gpg.decrypt(message.encode('utf8'))
+        message = d.data.decode('utf8')
     quote_prefix = settings.get('quote_prefix')
     return "\n".join([quote_prefix + line for line in message.splitlines()])
 ```
