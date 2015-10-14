@@ -178,6 +178,12 @@ from alot import errors
 
 def text_quote(message):
     lines = message.splitlines()
+    # delete empty lines at beginning and end (some email client insert these
+    # outside of the pgp signed message...)
+    if lines[0] == '' or lines[-1] == '':
+        from itertools import dropwhile
+        lines = list(dropwhile(lambda l: l == '', lines))
+        lines = list(reversed(list(dropwhile(lambda l: l == '', reversed(lines)))))
     if len(lines) > 0 and lines[0] == '-----BEGIN PGP MESSAGE-----' \
             and lines[-1] == '-----END PGP MESSAGE-----':
         try:
