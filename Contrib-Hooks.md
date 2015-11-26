@@ -2,7 +2,7 @@
 
 ## Auto-Bcc
 https://github.com/pazz/alot/issues/563#issuecomment-13717496
-```
+```python
 def pre_envelope_send(ui, dbm):                                                 
         ADDR = "some@mail.com"                                   
         BCC_ADDR = "mail@example.org"                               
@@ -14,7 +14,7 @@ def pre_envelope_send(ui, dbm):
 
 ## Check for missing attachment before sending
 https://github.com/pazz/alot/issues/395#issuecomment-13859844
-```
+```python
 from twisted.internet.defer import inlineCallbacks
 import re
 
@@ -30,7 +30,7 @@ def pre_envelope_send(ui, dbm):
 
 ## Change From: address based on destination
 Sometimes you want to change your From address based on where is the destination. I.e. you want to use work email address for company domain, project email address when addressing some mailing list and personal address otherwise. This will override every other setting:
-```
+```python
 import re
 
 transitions = [
