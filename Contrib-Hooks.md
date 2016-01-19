@@ -12,6 +12,15 @@ def pre_envelope_send(ui, dbm):
 ```
 
 
+## Auto-refresh search buffer
+If it bothers you that a search buffer still shows unread messages after you have marked them read in another buffer and return to your search buffer, you may add the following hook:
+```python
+def pre_buffer_focus(ui, dbm, buf):
+	if buf.modename == 'search':
+		buf.rebuild()
+```
+
+
 ## Check for missing attachment before sending
 https://github.com/pazz/alot/issues/395#issuecomment-13859844
 ```python
