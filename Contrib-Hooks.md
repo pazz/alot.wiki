@@ -186,6 +186,15 @@ import alot.crypto as crypto
 from alot import errors
 
 def text_quote(message):
+    # avoid importing a big module by using a simple heuristic to guess the
+    # right encoding
+    def decode(s, encodings=('ascii', 'utf8', 'latin1')):
+        for encoding in encodings:
+            try:
+                return s.decode(encoding)
+            except UnicodeDecodeError:
+                pass
+        return s.decode('ascii', 'ignore')
     lines = message.splitlines()
     # delete empty lines at beginning and end (some email client insert these
     # outside of the pgp signed message...)
@@ -197,7 +206,7 @@ def text_quote(message):
             and lines[-1] == '-----END PGP MESSAGE-----':
         try:
             sigs, d = crypto.decrypt_verify(message.encode('utf-8'))
-            message = d.decode('utf8')
+            message = decode(d)
         except errors.GPGProblem:
             pass
     elif len(lines) > 0 and lines[0] == '-----BEGIN PGP SIGNED MESSAGE-----' \
