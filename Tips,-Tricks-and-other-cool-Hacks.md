@@ -13,3 +13,12 @@ Some people like to fold unread or spam messages when they open a new thread (ma
   [[search]]
     enter = select; fold *; unfold tag:unread; move last; unfold
 ```
+
+## Quickly moving through unread messages in a thread
+Big threads can have new mails added anywhere in them. To avoid manual scrolling and selection of the unread messages, the following key binding can be used:
+```
+[bindings]
+  [[thread]]
+    ' ' = fold; untag unread; move next unfolded
+```
+Whenever the spacebar is pressed, it will collapse the current message, remove the unread tag and put the focus on the next unfolded message in the thread. This can easily be combined with the tip above which only unfolds certain messages (the unread ones) of a thread.
