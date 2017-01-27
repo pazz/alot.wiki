@@ -164,18 +164,6 @@ def translate(ui, targetlang='en'):
     ui.current_buffer.refresh()
 ```
 
-## read a PGP incline-encrypted email
-
-Alot will currently show inline encrypted PGP emails as is. See issue #684 for more details.
-
-To read such emails, the following keybinding can be used:
-
-```
-[bindings]
-    [[thread]]
-        d = pipeto 'gpg --use-agent -d | less'
-```
-
 ## reply to an email with PGP inline encryption or with PGP inline signature
 
 To automatically decrypt PGP encrypted emails or remove the PGP header and signature from PGP signed emails, the following hook can be used:
