@@ -207,3 +207,23 @@ def text_quote(message):
     quote_prefix = settings.get('quote_prefix')
     return "\n".join([quote_prefix + line for line in message.splitlines()])
 ```
+
+## Add X-Debbugs-No-Ack for debbugs
+
+The debbugs bug tracking system as used by gnu.org and debian.org is controlled via email. By default messages to a bug result in an acknowledgement email. To prevent these emails, the `X-Debbugs-No-Ack` header has to be added to the emails to the bug server. The following hook automatically adds this header to all emails to xxxxxx@bugs.debian.org:
+
+```python
+from email.utils import getaddresses
+def pre_envelope_send(ui, dbm, cmd):
+    e = ui.current_buffer.envelope
+    found = False
+    for header in ['To', 'Cc', 'Bcc']:
+        for _, address in getaddresses(e.get_all(header, [])):
+            if re.match(r'^\d+@bugs.debian.org$', address):
+                found = True
+                break
+        if found:
+            break
+    if found:
+        e.add("X-Debbugs-No-Ack", "kthxbye")
+```
