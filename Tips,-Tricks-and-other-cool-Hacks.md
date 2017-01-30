@@ -22,7 +22,7 @@ Big threads can have new mails added anywhere in them. To avoid manual scrolling
     ' ' = fold; untag unread; move next unfolded
 ```
 Whenever the spacebar is pressed, it will collapse the current message, remove the unread tag and put the focus on the next unfolded message in the thread. This can easily be combined with the tip above which only unfolds certain messages (the unread ones) of a thread.
-## read a PGP incline-encrypted email
+## read a PGP inline-encrypted email
 Alot will currently show inline encrypted PGP emails as is. See issue #684 for more details.
 To read such emails, the following keybinding can be used:
 ```
