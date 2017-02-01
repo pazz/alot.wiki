@@ -30,3 +30,9 @@ To read such emails, the following keybinding can be used:
     [[thread]]
         d = pipeto 'gpg --use-agent -d | less'
 ```
+
+## Queuing messages when responding offline
+
+msmtp has a set of scripts for doing offline queuing included in the base install for managing queued messages. The [archwiki](https://wiki.archlinux.org/index.php/Msmtp#Using_msmtp_offline) has instructions for using them.
+
+Another option for systemd users is a the [msmtp-queue](https://github.com/Stebalien/msmtp-queue) project, which provides a set of systemd unit files and bash scripts for queue and sending messages.
