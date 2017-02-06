@@ -33,6 +33,8 @@ To read such emails, the following keybinding can be used:
 
 ## Queuing messages when responding offline
 
+There [py-mailqueued](https://github.com/dcbaker/py-mailqueued) (written by one of the alot devs). It's written in python3 and uses NetworkManager with dbus to check network online status.
+
 msmtp has a set of scripts for doing offline queuing included in the base install for managing queued messages. The [archwiki](https://wiki.archlinux.org/index.php/Msmtp#Using_msmtp_offline) has instructions for using them.
 
 Another option for systemd users is a the [msmtp-queue](https://github.com/Stebalien/msmtp-queue) project, which provides a set of systemd unit files and bash scripts for queue and sending messages.
