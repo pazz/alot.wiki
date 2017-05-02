@@ -184,6 +184,8 @@ def text_quote(message):
                 pass
         return s.decode('ascii', 'ignore')
     lines = message.splitlines()
+    if len(lines) == 0:
+        return ""
     # delete empty lines at beginning and end (some email client insert these
     # outside of the pgp signed message...)
     if lines[0] == '' or lines[-1] == '':
