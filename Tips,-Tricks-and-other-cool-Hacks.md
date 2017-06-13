@@ -22,6 +22,8 @@ Big threads can have new mails added anywhere in them. To avoid manual scrolling
     ' ' = fold; untag unread; move next unfolded
 ```
 Whenever the spacebar is pressed, it will collapse the current message, remove the unread tag and put the focus on the next unfolded message in the thread. This can easily be combined with the tip above which only unfolds certain messages (the unread ones) of a thread.
+
+
 ## read a PGP inline-encrypted email
 Alot will currently show inline encrypted PGP emails as is. See [issue #684](https://github.com/pazz/alot/issues/684) for more details.
 To read such emails, the following keybinding can be used:
@@ -37,4 +39,20 @@ There [py-mailqueued](https://github.com/dcbaker/py-mailqueued) (written by one 
 
 msmtp has a set of scripts for doing offline queuing included in the base install for managing queued messages. The [archwiki](https://wiki.archlinux.org/index.php/Msmtp#Using_msmtp_offline) has instructions for using them.
 
-Another option for systemd users is a the [msmtp-queue](https://github.com/Stebalien/msmtp-queue) project, which provides a set of systemd unit files and bash scripts for queue and sending messages.
+Another option for systemd users is the [msmtp-queue](https://github.com/Stebalien/msmtp-queue) project, which provides a set of systemd unit files and bash scripts for queue and sending messages.
+
+## Viewing hyperlinks in html mail
+
+Alot doesn't handle hyperlinks itself, instead an external program is [urlscan](https://github.com/firecat53/urlscan), which can scan a thread or message return some context as well as a link. After installing add this to your config:
+```
+[bindings]
+    [[thread]]
+        v = pipeto urlscan 2>/dev/null
+```
+
+Another alternative is the older `urlview` program, which works much the same way but doesn't provide context.
+```
+[bindings]
+    [[thread]]
+        v = pipeto urlview
+```
