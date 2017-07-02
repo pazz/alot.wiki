@@ -20,6 +20,22 @@ def pre_buffer_focus(ui, dbm, buf):
 		buf.rebuild()
 ```
 
+## Save marked position in search buffer
+To maintain the position of focus in a search buffer after you open another buffer and return to the search buffer use the following hooks (based on [pull request #633](https://github.com/pazz/alot/pull/633))
+```python
+def pre_buffer_open(ui, dbm, buf):
+    current = ui.current_buffer
+    if isinstance(current, alot.buffers.SearchBuffer):
+        current.focused_thread = current.get_selected_thread()   # remember focus
+
+def post_buffer_focus(ui, dbm, buf, success):
+    if success and hasattr(buf, "focused_thread"):  # if buffer has saved focus
+        tid = buf.focused_thread.get_thread_id() 
+        for pos, tlw in enumerate(buf.threadlist.get_lines()):
+            if tlw.get_thread().get_thread_id() == tid:
+                buf.body.set_focus(pos)
+                break
+```
 
 ## Check for missing attachment before sending
 https://github.com/pazz/alot/issues/395#issuecomment-13859844
