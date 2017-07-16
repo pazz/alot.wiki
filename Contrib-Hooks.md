@@ -245,3 +245,22 @@ def pre_envelope_send(ui, dbm, cmd):
     if found:
         e.add("X-Debbugs-No-Ack", "kthxbye")
 ```
+
+## Getting new msg while alot is running
+If you need to fetch your email and you've already configured [notmuch hooks](https://notmuchmail.org/manpages/notmuch-hooks-5/) you may want to add a hook in alot in order to run `notmuch new` and fetch the new email when you press a key.
+
+**First** you need to add some code in `alot/hooks.py` in order to define the function getmail
+
+```
+def getmail(ui=None):
+    ui.notify("fetchinig email..")
+    msg=subprocess.Popen("notmuch new".split(),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+```
+
+**Then** you can map a key in order to do get your emails just adding the following line in your `alot/config` file
+
+```
+[bindings]
+   G = call hooks.getmail(ui)
+```
+
