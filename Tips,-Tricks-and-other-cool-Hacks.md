@@ -56,3 +56,10 @@ Another alternative is the older `urlview` program, which works much the same wa
     [[thread]]
         v = pipeto urlview
 ```
+
+## Calling arbitrary python code on startup
+As many of the other tips show, you can call arbitrary python code by putting it into a function in the hooks file and then call `:call hooks.my_function()`.  This can also be used in the `initial_command`:
+```
+initial_command = search tag:inbox; call hooks.init_code()
+```
+As an alot developer I use the `version_notification` hook from the user contributed hooks page.
