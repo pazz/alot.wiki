@@ -264,3 +264,18 @@ def getmail(ui=None):
    G = call hooks.getmail(ui)
 ```
 
+## Knowing which version/branch/commit of alot you are using
+As an alot developer I run alot directly from git.  In order to know which version of the code I am currently running (helpful if you switch branches) I use this hook function in my `inital_command`:
+```py
+import alot
+import os.path
+import subprocess
+def version_notification(ui):
+    dn = os.path.dirname
+    directory = dn(dn(alot.__file__))
+    output = lambda *x: subprocess.check_output(x, cwd=directory).strip()
+    commit = output('git', 'describe', '--tags')
+    branch = output('git', 'rev-parse', '--abbrev-ref', 'HEAD')
+    ui.notify('Version:    {}\nGit commit: {}\nGit branch: {}'.format(
+        alot.__version__, commit, branch), timeout=10)
+```
