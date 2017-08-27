@@ -185,7 +185,7 @@ def translate(ui, targetlang='en'):
 To automatically decrypt PGP encrypted emails or remove the PGP header and signature from PGP signed emails, the following hook can be used:
 
 ```python
-from alot.settings import settings
+from alot.settings.const import settings
 import alot.crypto as crypto
 from alot import errors
 
