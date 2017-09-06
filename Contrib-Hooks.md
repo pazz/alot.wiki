@@ -151,7 +151,8 @@ def unsubscribe():
 ```
 
 ## Translate Message body via google translate (goslate):
-
+**update 09/2017: This does not work any more. Apparently google has shut down the API that the goslate package uses.
+"Free lunch is over. Thanks for using." (https://pypi.python.org/pypi/goslate)**
 ```
 [bindings]
 [[thread]]
