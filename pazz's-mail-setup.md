@@ -177,7 +177,7 @@ nm-online -x -t 0
 
 echo ---------------------------------------------------------
 date
-for accfile in `ls ACCOUNTDIR`;
+for accfile in `ls $ACCOUNTDIR`;
 do
     ACC=$(basename $accfile)
     echo ------------------------  $ACC   ------------------------
