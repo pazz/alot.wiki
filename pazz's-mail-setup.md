@@ -1,4 +1,4 @@
-# pass
+# Passwords
 
 I use [pass](https://www.passwordstore.org) to store my passwords. It uses git and gpg for that and is awesome.
 
@@ -18,7 +18,7 @@ export `gnome-keyring-daemon -s`
 ```
 
 
-# mbsync
+# Fetching Mail (mbsync)
 
 http://isync.sourceforge.net/mbsync.html
 
@@ -78,7 +78,7 @@ Sync Pull
 
 ```
 
-# afew
+# Tagging (afew)
 
 I use [afew](https://github.com/afewmail/afew) for tagging.
 My `~/.config/afew/config` looks like this.
@@ -200,4 +200,33 @@ I have a binding to this script in alot as well, to trigger it manually:
 ```
 [bindings]
   % = "shellescape '/home/pazz/bin/pullmail.sh'; refresh"
+```
+
+
+# Sending Mail (msmtp)
+
+http://msmtp.sourceforge.net/
+
+My `~/.msmtpc' looks like this.
+
+```
+account gmail
+ host smtp.gmail.com
+ from patricktotzke@gmail.com
+ auth on
+ tls on
+ tls_certcheck off
+ user patricktotzke@gmail.com
+ passwordeval /usr/bin/pass mail/gmail
+ port 587
+
+account other
+ host smtp.other.com
+ from otheruser@other.com
+ auth login
+ tls on
+ tls_min_dh_prime_bits 512
+ user otheruser@other.com
+ passwordeval /usr/bin/pass mail/other
+ port 587
 ```
