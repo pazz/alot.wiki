@@ -338,3 +338,111 @@ def open_in_browser(ui=None):
     temp.close()
     webbrowser.open(temp.name)
 ```
+
+## Import GPG keys
+
+This piece of code implements collection of keys both as ascii-armored inline text and as attached MIME parts, and allows importing them into your main keyring.
+
+A temporary keyring is used to parse the keys found (because gpgme doesn't allow for other forms of key parsing, it seems) and a confirmation is required for each key found. Improvements are very welcome. :-)
+
+Add the following to `.alot/config/hooks.py`:
+
+```python
+import gpg
+import os
+import shutil
+import signal
+import subprocess
+import tempfile
+
+from contextlib import contextmanager
+from twisted.internet import defer
+
+
+BEGIN_KEY = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
+END_KEY = "-----END PGP PUBLIC KEY BLOCK-----"
+
+
+def _get_inline_keys(content):
+    if BEGIN_KEY not in content:
+        return []
+
+    keys = []
+    while content:
+        start = content.find(BEGIN_KEY)
+        if start == -1:
+            # there are no more inline keys
+            break
+        content = content[start:]
+        end = content.find(END_KEY) + len(END_KEY)
+        key = content[0:end]
+        keys.append(key)
+        content = content[end:]
+
+    return keys
+
+
+def _get_attached_keys(attachments):
+    keys = []
+    for attachment in attachments:
+        content_type = attachment.get_content_type()
+        if content_type == 'application/pgp-keys':
+            keys.append(attachment.get_data())
+    return keys
+
+
+@contextmanager
+def temp_gpg_context():
+    tempdir = tempfile.mkdtemp()
+    tempctx = gpg.Context()
+    tempctx.set_engine_info(gpg.constants.PROTOCOL_OpenPGP, home_dir=tempdir)
+    try:
+        yield tempctx
+    finally:
+        # Kill any gpg-agent's that have been opened
+        lookfor = 'gpg-agent --homedir {}'.format(tempdir)
+        out = subprocess.check_output(['ps', 'xo', 'pid,cmd'],
+                                      stderr=open('/dev/null', 'w'))
+        for each in out.strip().split('\n'):
+            pid, cmd = each.strip().split(' ', 1)
+            if cmd.startswith(lookfor):
+                os.kill(int(pid), signal.SIGKILL)
+        shutil.rmtree(tempdir)
+
+
+@defer.inlineCallbacks
+def import_keys(ui):
+    ui.notify('Looking for keys in message...')
+    m = ui.current_buffer.get_selected_message()
+    content = m.get_text_content()
+    attachments = m.get_attachments()
+    inline = _get_inline_keys(content)
+    attached = _get_attached_keys(attachments)
+    keys = inline + attached
+
+    if not keys:
+        ui.notify('No keys found in message.')
+        return
+
+    for keydata in keys:
+        with temp_gpg_context() as tempctx:
+            tempctx.op_import(keydata)
+            key = [k for k in tempctx.keylist()].pop()
+            fpr = key.fpr
+            uids = [u.uid for u in key.uids]
+        confirm = 'Found key %s with uids:' % fpr
+        for uid in uids:
+            confirm += '\n  %s' % uid
+        confirm += '\nImport key into keyring?'
+        if (yield ui.choice(confirm, select='yes')) == 'yes':
+            # ***ATTENTION*** - operation in real keyring
+            ctx = gpg.Context()
+            ctx.op_import(keydata)
+            ui.notify('Key imported: %s' % fpr)
+```
+
+You can add a key binding to call the hook as such:
+
+    [bindings]
+      [[thread]]
+        k = call hooks.import_keys(ui)
