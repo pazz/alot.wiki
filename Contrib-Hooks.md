@@ -345,7 +345,7 @@ This piece of code implements collection of keys both as ascii-armored inline te
 
 A temporary keyring is used to parse the keys found (because gpgme doesn't allow for other forms of key parsing, it seems) and a confirmation is required for each key found. Improvements are very welcome. :-)
 
-Add the following to `.alot/config/hooks.py`:
+Add the following to `.config/alot/hooks.py`:
 
 ```python
 import gpg
@@ -441,7 +441,7 @@ def import_keys(ui):
             ui.notify('Key imported: %s' % fpr)
 ```
 
-You can add a key binding to call the hook as such:
+You can add a key binding to call the hook in `.config/alot/config` as such:
 
     [bindings]
       [[thread]]
