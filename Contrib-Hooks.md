@@ -44,7 +44,7 @@ from twisted.internet.defer import inlineCallbacks
 import re
 
 @inlineCallbacks
-def pre_envelope_send(ui, dbm):
+def pre_envelope_send(ui, dbm, _):
     e = ui.current_buffer.envelope
     if re.match('.*[Aa]ttach', e.body, re.DOTALL) and\
        not e.attachments:
