@@ -447,6 +447,70 @@ You can add a key binding to call the hook in `.config/alot/config` as such:
       [[thread]]
         k = call hooks.import_keys(ui)
 
+## Attach GPG keys
+
+The following hook allows for searching for a key in your default keyring and attaching it to a message.
+
+Things to improve:
+
+* an alternative way to see the list of keys found and select one (or many) for attachment.
+* give the option of attaching a minimal key (i.e. using `GPGME_EXPORT_MODE_MINIMAL`).
+* others?
+
+```python
+import gpg
+from email.mime.base import MIMEBase
+from email.encoders import encode_base64
+from twisted.internet import defer
+from alot.db.attachment import Attachment
+
+
+def _key_to_mime(ctx, fpr):
+    filename = '0x{}.pub.asc'.format(fpr)
+    key = gpg.Data()
+    ctx.op_export(fpr, 0, key)
+    key.seek(0, 0)
+    content = key.read()
+    part = MIMEBase('application', 'pgp-keys')
+    part.set_payload(content)
+    encode_base64(part)
+    part.add_header('Content-Disposition', 'attachment', filename=filename)
+    return part
+
+
+@defer.inlineCallbacks
+def attach_key(ui):
+    pattern = yield ui.prompt('Search for key to attach')
+    ui.notify('Looking for "{}" in keyring...'.format(pattern))
+    ctx = gpg.Context()
+    ctx.armor = True
+    keys = [k for k in ctx.keylist(pattern)]
+
+    if not keys:
+        ui.notify('No keys found.')
+        return
+
+    for key in keys:
+        prompt = []
+        fpr = "{}".format(key.fpr)
+        prompt.append("Key 0x{}:".format(fpr))
+        for uid in key.uids:
+            prompt.append("  {}".format(uid.uid))
+        prompt.append('Attach?')
+        if (yield ui.choice('\n'.join(prompt), select='yes')) == 'yes':
+            part = _key_to_mime(ctx, fpr)
+            attachment = Attachment(part)
+            ui.current_buffer.envelope.attachments.append(attachment)
+            ui.notify('Attached key %s' % fpr)
+            ui.current_buffer.rebuild()
+```
+
+You can add a key binding to call the hook in `.config/alot/config` as such:
+
+    [bindings]
+      [[envelope]]
+        k = call hooks.attach_keys(ui)
+
 ## Apply patches to repositories based on the notmuch tags applied
 
 This hook allows you to bind a key to apply patches to different projects based on the notmuch tags of the email.
