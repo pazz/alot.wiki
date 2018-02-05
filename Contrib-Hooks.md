@@ -449,7 +449,7 @@ You can add a key binding to call the hook in `.config/alot/config` as such:
 
 ## Attach GPG keys
 
-The following hook allows for searching for a key in your default keyring and attaching it to a message.
+The following hooks allow for searching for key in your default keyring in different ways and attaching them to a message.
 
 Things to improve:
 
@@ -459,13 +459,25 @@ Things to improve:
 
 ```python
 import gpg
+
 from email.mime.base import MIMEBase
 from email.encoders import encode_base64
+from email.utils import parseaddr
 from twisted.internet import defer
-from alot.db.attachment import Attachment
 
+from alot.db.attachment import Attachment
+from alot.settings.const import settings
+
+
+#
+# Attach key
+#
 
 def _key_to_mime(ctx, fpr):
+    """
+    Return an 'application/pgp-keys' MIME part containing an ascii-armored
+    OpenPGP public key.
+    """
     filename = '0x{}.pub.asc'.format(fpr)
     key = gpg.Data()
     ctx.op_export(fpr, 0, key)
@@ -478,13 +490,40 @@ def _key_to_mime(ctx, fpr):
     return part
 
 
-@defer.inlineCallbacks
-def attach_key(ui):
-    pattern = yield ui.prompt('Search for key to attach')
-    ui.notify('Looking for "{}" in keyring...'.format(pattern))
+def _attach_key(ui, pattern):
+    """
+    Attach an OpenPGP public key to the current envelope.
+    """
+    ctx = gpg.Context()
+    ctx.armor = True
+    keys = _list_keys(pattern)
+    for key in keys:
+        part = _key_to_mime(ctx, key.fpr)
+        attachment = Attachment(part)
+        ui.current_buffer.envelope.attachments.append(attachment)
+        ui.notify('Attached key %s' % key.fpr)
+    ui.current_buffer.rebuild()
+
+
+def _list_keys(pattern):
+    """
+    Return a list of OpenPGP keys that match the given pattern.
+    """
     ctx = gpg.Context()
     ctx.armor = True
     keys = [k for k in ctx.keylist(pattern)]
+    return keys
+
+
+@defer.inlineCallbacks
+def attach_keys(ui):
+    """
+    Query the user for a pattern, search the default keyring, and offer to
+    attach matching keys.
+    """
+    pattern = yield ui.prompt('Search for key to attach')
+    ui.notify('Looking for "{}" in keyring...'.format(pattern))
+    keys = _list_keys(pattern)
 
     if not keys:
         ui.notify('No keys found.')
@@ -498,18 +537,39 @@ def attach_key(ui):
             prompt.append("  {}".format(uid.uid))
         prompt.append('Attach?')
         if (yield ui.choice('\n'.join(prompt), select='yes')) == 'yes':
-            part = _key_to_mime(ctx, fpr)
-            attachment = Attachment(part)
-            ui.current_buffer.envelope.attachments.append(attachment)
-            ui.notify('Attached key %s' % fpr)
-            ui.current_buffer.rebuild()
+            _attach_key(ui, fpr)
+
+
+def attach_my_key(ui):
+    """
+    Attach my own OpenPGP public key to the current envelope.
+    """
+    sender = ui.current_buffer.envelope.get('From', "")
+    address = parseaddr(sender)[1]
+    acc = settings.get_account_by_address(address)
+    fpr = acc.gpg_key.fpr
+    return _attach_key(ui, fpr)
+
+
+def attach_recipient_keys(ui):
+    """
+    Attach the OpenPGP public keys of all the recipients of the email.
+    """
+    to = ui.current_buffer.envelope.get('To', "")
+    cc = ui.current_buffer.envelope.get('Cc', "")
+    for recipient in to.split(',') + cc.split(','):
+        address = parseaddr(recipient)[1]
+        if address:
+            _attach_key(ui, address)
 ```
 
-You can add a key binding to call the hook in `.config/alot/config` as such:
+You can add key bindings to call the hooks in `.config/alot/config` as such:
 
     [bindings]
       [[envelope]]
-        k = call hooks.attach_keys(ui)
+        k = call hooks.attach_my_key(ui)
+        K = call hooks.attach_keys(ui)
+        'control k' = call hooks.attach_recipient_keys(ui)
 
 ## Apply patches to repositories based on the notmuch tags applied
 
