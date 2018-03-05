@@ -63,3 +63,10 @@ As many of the other tips show, you can call arbitrary python code by putting it
 initial_command = search tag:inbox; call hooks.init_code()
 ```
 As an alot developer I use the `version_notification` hook from the user contributed hooks page.
+
+## Useful mailcap entries
+
+### Load gpg signature attachments
+```mailcap
+application/pgp-keys; gpg --import --interactive --verbose %s; needsterminal;
+```
