@@ -71,11 +71,9 @@ for addr, fr in transitions:
                        "From: %s" % fr))
 
 def pre_edit_translate(bodytext, ui, dbm):
-    fromre = re.compile('^From: .*$', re.MULTILINE)
     for addr, new_from in addr_trans:
         if addr.search(bodytext):
-            bodytext = re.sub(fromre, new_from,
-                              bodytext)
+            return re.sub('^From: .*$', new_from, bodytext, flags=re.MULTILINE)
     return bodytext
 ```
 
