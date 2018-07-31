@@ -41,16 +41,14 @@ def post_buffer_focus(ui, dbm, buf, success):
 ## Check for missing attachment before sending
 https://github.com/pazz/alot/issues/395#issuecomment-13859844
 ```python
-from twisted.internet.defer import inlineCallbacks
 import re
 
-@inlineCallbacks
-def pre_envelope_send(ui, dbm, _):
+async def pre_envelope_send(ui, dbm, _):
     e = ui.current_buffer.envelope
     if re.match('.*[Aa]ttach', e.body, re.DOTALL) and\
        not e.attachments:
         msg = 'no attachments. send anyway?'
-        if not (yield ui.choice(msg, select='yes')) == 'yes':
+        if not (await ui.choice(msg, select='yes')) == 'yes':
             raise Exception()
 ```
 
@@ -355,7 +353,6 @@ import subprocess
 import tempfile
 
 from contextlib import contextmanager
-from twisted.internet import defer
 
 
 BEGIN_KEY = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
@@ -409,8 +406,7 @@ def temp_gpg_context():
         shutil.rmtree(tempdir)
 
 
-@defer.inlineCallbacks
-def import_keys(ui):
+async def import_keys(ui):
     ui.notify('Looking for keys in message...')
     m = ui.current_buffer.get_selected_message()
     content = m.get_text_content()
@@ -433,7 +429,7 @@ def import_keys(ui):
         for uid in uids:
             confirm += '\n  %s' % uid
         confirm += '\nImport key into keyring?'
-        if (yield ui.choice(confirm, select='yes')) == 'yes':
+        if (await ui.choice(confirm, select='yes')) == 'yes':
             # ***ATTENTION*** - operation in real keyring
             ctx = gpg.Context()
             ctx.op_import(keydata)
@@ -462,7 +458,6 @@ import gpg
 from email.mime.base import MIMEBase
 from email.encoders import encode_base64
 from email.utils import parseaddr
-from twisted.internet import defer
 
 from alot.db.attachment import Attachment
 from alot.settings.const import settings
@@ -514,8 +509,7 @@ def _list_keys(pattern):
     return keys
 
 
-@defer.inlineCallbacks
-def attach_keys(ui):
+async def attach_keys(ui):
     """
     Query the user for a pattern, search the default keyring, and offer to
     attach matching keys.
@@ -535,7 +529,7 @@ def attach_keys(ui):
         for uid in key.uids:
             prompt.append("  {}".format(uid.uid))
         prompt.append('Attach?')
-        if (yield ui.choice('\n'.join(prompt), select='yes')) == 'yes':
+        if (await ui.choice('\n'.join(prompt), select='yes')) == 'yes':
             _attach_key(ui, fpr)
 
 
