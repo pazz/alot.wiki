@@ -12,6 +12,7 @@ It should list only user-relevant changes.
 ```
 vim alot/__init__.py
 git commit -m "bump version string" .
+git push
 ```
 
 ## 3. tag release
@@ -22,15 +23,20 @@ git push --tags
 
 
 ## 4. make release on github
-Go to https://github.com/pazz/alot/releases/new and use the topmost entry from the NEWS file here.
+Go to https://github.com/pazz/alot/releases/new
+* use existing tag 0.8 as base
+* use "v0.8" as name
+* description = topmost entry from the NEWS file here.
 
 
 ## 5. sign release files
 ```
+mkdir tmp && cd tmp
 wget https://github.com/pazz/alot/archive/0.8.zip
+gpg --armor --detach-sign --local-user patricktotzke 0.8.zip
 wget https://github.com/pazz/alot/archive/0.8.tar.gz
-gpg --armor --detach-sign  alot-0.8.zip
-gpg --armor --detach-sign  alot-0.8.tar.gz
+gpg --armor --detach-sign --local-user patricktotzke 0.8.tar.gz
+
 ```
 Then go to https://github.com/pazz/alot/releases again and attach the *.asc files to the release.
 
