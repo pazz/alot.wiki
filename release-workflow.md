@@ -11,7 +11,7 @@ It should list only user-relevant changes.
 ## 2. bump version
 ```
 vim alot/__init__.py
-git commit -m "bump version string"
+git commit -m "bump version string" .
 ```
 
 ## 3. tag release
