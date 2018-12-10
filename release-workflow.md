@@ -16,7 +16,7 @@ git commit -m "bump version string" .
 
 ## 3. tag release
 ```
-git tag -s 0.8
+git tag -s 0.8 -m "tag v0.8"      
 git push --tags
 ```
 
