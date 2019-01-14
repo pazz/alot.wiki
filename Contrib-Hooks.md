@@ -539,7 +539,7 @@ def attach_my_key(ui):
     """
     sender = ui.current_buffer.envelope.get('From', "")
     address = parseaddr(sender)[1]
-    acc = settings.get_account_by_address(address)
+    acc = settings.account_matching_address(address)
     fpr = acc.gpg_key.fpr
     return _attach_key(ui, fpr)
 
