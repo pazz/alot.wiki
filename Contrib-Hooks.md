@@ -514,7 +514,7 @@ async def attach_keys(ui):
     Query the user for a pattern, search the default keyring, and offer to
     attach matching keys.
     """
-    pattern = yield ui.prompt('Search for key to attach')
+    pattern = await ui.prompt('Search for key to attach')
     ui.notify('Looking for "{}" in keyring...'.format(pattern))
     keys = _list_keys(pattern)
 
