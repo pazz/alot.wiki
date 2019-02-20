@@ -637,5 +637,54 @@ def apply_patch(ui):
         logging.debug('git am output: ' + e.output)
     else:
         ui.notify('Patch applied.')
+```
 
+## "Anonymize" message headers
+
+The following modifications are an attempt to minimize the amount of metadata sent by alot in message headers in case you use it for multiple identities. Note that "real anonymity" is hard, and is by no means fully addresses by these modifications. If you need higher levels of anonymity, you should use Tor and Tails and possibly think about other measures when using the network and registering email accounts.
+
+That said, the following measures intend to make all messages leave your computer with the following headers modified:
+
+* `Message-Id` - use `localhost` instead of machine's hostname/fqdn.
+* `User-Agent` - omit.
+* `Date` - use UTC time instead of publishing your timezone.
+
+There are other ways to handle this (example: randomize time, use generic user-agent, etc). Feel free to improve these examples if you have nice ideas. :-)
+
+First, set an empty (or generic custom) user agent configuration in `~/.config/alot/config`:
+
+```
+user_agent =
+```
+
+Then, add the following hook to `~/.config/alot/hooks.py`:
+
+```python
+async def anonymize_message(ui, dbm, cmd):                                      
+    anonymize_message_id(ui, dbm, cmd)                                          
+    anonymize_date(ui, dbm, cmd)                                                
+                                                                                
+                                                                                
+def anonymize_message_id(ui, dbm, cmd):                                         
+    headers = ui.current_buffer.envelope.headers                                
+    timeval = int(time.time()*100)                                              
+    pid = random.getrandbits(15)                                                
+    randint = random.getrandbits(64)                                            
+    if 'Message-ID' not in headers:                                             
+        msgid = '<{}.{}.{}>@localhost'.format(timeval, pid, randint)            
+        headers.update({'Message-ID': [msgid]})                                 
+                                                                                
+                                                                                
+def anonymize_date(ui, dbm, cmd):                                               
+    # there's currently no way to modify the date in a hook before the message  
+    # is sent, so our option is to monkey-patch the formatdate function and     
+    # make it ignore localization.                                              
+    from email import utils                                                     
+    formatdate = utils.formatdate                                               
+                                                                                
+    def anonymized_formatdate(*args, **kwargs):                                 
+        kwargs['localtime'] = False                                             
+        return formatdate(*args, **kwargs)                                      
+                                                                                
+    utils.formatdate = anonymized_formatdate
 ```
