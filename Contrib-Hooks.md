@@ -688,3 +688,25 @@ def anonymize_date(ui, dbm, cmd):
                                                                                 
     utils.formatdate = anonymized_formatdate
 ```
+
+## Mimic Gmail's reply/forward prefix
+
+```python
+def reply_prefix(*args, **kwargs):
+  # On Tue, 9 Apr 2019 at 18:17 John Doe, <john.doe@example.com> wrote:
+  return "On {2:%a, %-d %b %Y at %H:%M} {0}, <{1}> wrote:\n\n".format(*args)
+
+def forward_prefix(*args, **kwargs):
+  # ---------- Forwarded message ---------
+  # From: John Doe <john.doe@example.com>
+  # Date: Wed, 10 Apr 2019 at 00:23
+  # Subject: Re: Cool mail
+  # To: Jane Doe <jane.doe@example.com>
+  # requires patched alot (https://github.com/pazz/alot/pull/1390)
+  return (" ---------- Forwarded message ---------\n"
+          " From: {0} <{1}>\n"
+          " Date: {2:%a, %-d %b %Y at %H:%M}\n"
+          " Subject: {3}\n"
+          " To: {4}\n\n\n"
+         ).format(*args)
+```
