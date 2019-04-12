@@ -703,10 +703,12 @@ def forward_prefix(*args, **kwargs):
   # Subject: Re: Cool mail
   # To: Jane Doe <jane.doe@example.com>
   # requires patched alot (https://github.com/pazz/alot/pull/1390)
+  subject = alot.db.utils.decode_header(kwargs["message"].get("Subject", ""))
+  to = alot.db.utils.decode_header(kwargs["message"].get("To", ""))
   return (" ---------- Forwarded message ---------\n"
-          " From: {0} <{1}>\n"
-          " Date: {2:%a, %-d %b %Y at %H:%M}\n"
-          " Subject: {3}\n"
-          " To: {4}\n\n\n"
-         ).format(*args)
+             " From: {0} <{1}>\n"
+             " Date: {2:%a, %-d %b %Y at %H:%M}\n"
+             " Subject: {3}\n"
+             " To: {4}\n\n\n"
+         ).format(*args, subject, to)
 ```
