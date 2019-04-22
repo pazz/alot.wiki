@@ -3,7 +3,7 @@
 ## Auto-Bcc
 https://github.com/pazz/alot/issues/563#issuecomment-13717496
 ```python
-def pre_envelope_send(ui, dbm):                                                 
+async def pre_envelope_send(ui, dbm):                                                 
         ADDR = "some@mail.com"                                   
         BCC_ADDR = "mail@example.org"                               
         from_fulladdr = ui.current_buffer.envelope.get_all("From")[0]           
@@ -233,7 +233,7 @@ The debbugs bug tracking system as used by gnu.org and debian.org is controlled 
 
 ```python
 from email.utils import getaddresses
-def pre_envelope_send(ui, dbm, cmd):
+async def pre_envelope_send(ui, dbm, cmd):
     e = ui.current_buffer.envelope
     found = False
     for header in ['To', 'Cc', 'Bcc']:
