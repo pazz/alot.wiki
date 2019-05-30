@@ -712,3 +712,124 @@ def forward_prefix(*args, **kwargs):
              " To: {4}\n\n\n"
          ).format(*args, subject, to)
 ```
+
+## UNDO/REDO toggletag actions + Save search position + better refresh (it keeps the current search position)
+
+The following modifications are based on the above, but rewritten to support some undo/redo actions.
+
+```
+  # give the hooks some keybindings
+  u=call hooks.undo(ui)
+  Z=call hooks.redo(ui)
+  `=call hooks.refresh(ui)
+```
+
+undolog = []
+
+def _start_add_undo_entry(ui, dbm, cmd):
+    "capture tags before toggletags command"
+    store_pos(ui)
+
+    thread = ui.current_buffer.get_selected_thread()
+    if not thread:
+        return
+
+    undolog.append({
+        'thread_id': thread.get_thread_id(),
+        'before': thread.get_tags(),
+        'ready': False,
+        'undone': False,
+    })
+
+def _finish_add_undo_entry(ui, dbm, cmd):
+    "capture tags after toggletags command"
+    entry = undolog and undolog[-1]
+    if not entry or entry['ready'] == True:
+        return
+
+    after = dbm.get_thread(entry['thread_id']).get_tags()
+    before = entry.pop('before')
+    entry['added_tags'] = after.difference(before)
+    entry['removed_tags'] = before.difference(after)
+    entry['ready'] = True
+
+async def pre_search_toggletags(ui, dbm, cmd):
+    _start_add_undo_entry(ui, dbm, cmd)
+
+async def post_search_toggletags(ui, dbm, cmd):
+    _finish_add_undo_entry(ui, dbm, cmd)
+
+async def pre_thread_toggletags(ui, dbm, cmd):
+    _start_add_undo_entry(ui, dbm, cmd)
+
+async def post_thread_toggletags(ui, dbm, cmd):
+    _finish_add_undo_entry(ui, dbm, cmd)
+
+def undo(ui):
+    "Undo toggletags"
+    undoable = [entry for entry in undolog if entry['ready'] and not entry['undone']]
+    entry = undoable and undoable[-1]
+    if not entry:
+        ui.notify("Nothing to undo")
+        return
+    thread = ui.dbman.get_thread(entry['thread_id'])
+    thread.add_tags(entry['removed_tags'])
+    thread.remove_tags(entry['added_tags'])
+    refresh(ui, entry['thread_id'])
+    entry['undone'] = True
+
+    tag_change = ' '.join(['+{}'.format(t) for t in entry['removed_tags']] +
+                          ['-{}'.format(t) for t in entry['added_tags']])
+    ui.notify("Undo change: {} to: {}".format(tag_change, thread.get_subject()))
+
+def redo(ui):
+    "Redo toggletags"
+    redoable = [entry for entry in undolog if entry['ready'] and entry['undone']]
+    entry = redoable and redoable[0]
+    if not entry:
+        ui.notify("Nothing to redo")
+        return
+    thread = ui.dbman.get_thread(entry['thread_id'])
+    thread.add_tags(entry['added_tags'])
+    thread.remove_tags(entry['removed_tags'])
+    refresh(ui, entry['thread_id'])
+    entry['undone'] = False
+
+    tag_change = ' '.join(['-{}'.format(t) for t in entry['removed_tags']] +
+                          ['+{}'.format(t) for t in entry['added_tags']])
+    ui.notify("Redo change: {} to: {}".format(tag_change, thread.get_subject()))
+
+## Auto-refresh search buffer
+
+def store_pos(ui):
+    "Remember what position the selection was at"
+    buf = ui.current_buffer
+    if ui.mode == 'search':
+        thread_id = buf and buf.get_selected_thread() and buf.get_selected_thread().get_thread_id()
+        if thread_id:
+            for pos, tlw in enumerate(buf.threadlist.get_lines()):
+                if tlw.get_thread().get_thread_id() == thread_id:
+                    buf.focused_thread_pos = pos
+
+def restore_pos(ui, thread_id=None):
+    "Restore the previously selected thread"
+    buf = ui.current_buffer
+    thread_id = getattr(buf, "focused_thread_id", thread_id)
+    pos = getattr(buf, "focused_thread_pos", 0)
+    if pos and ui.mode == 'search':
+        buf.body.set_focus(pos)
+
+def refresh(ui, thread_id=None, store_current=True):
+    "Refresh and keep thread selection"
+    if store_current:
+        store_pos(ui)
+    ui.dbman.flush()
+    ui.current_buffer.rebuild()
+    ui.update()
+    restore_pos(ui, thread_id)
+
+def pre_buffer_open(ui, dbm, buf):
+    store_pos(ui)
+
+def post_buffer_focus(ui, dbm, buf, success):
+    restore_pos(ui)
