@@ -724,6 +724,7 @@ The following modifications are based on the above, but rewritten to support som
   `=call hooks.refresh(ui)
 ```
 
+```python
 undolog = []
 
 def _start_add_undo_entry(ui, dbm, cmd):
@@ -833,3 +834,4 @@ def pre_buffer_open(ui, dbm, buf):
 
 def post_buffer_focus(ui, dbm, buf, success):
     restore_pos(ui)
+```
