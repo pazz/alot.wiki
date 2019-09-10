@@ -662,6 +662,10 @@ user_agent =
 Then, add the following hook to `~/.config/alot/hooks.py`:
 
 ```python
+import random
+import time
+
+
 async def anonymize_message(ui, dbm, cmd):                                      
     anonymize_message_id(ui, dbm, cmd)                                          
     anonymize_date(ui, dbm, cmd)                                                
