@@ -256,7 +256,7 @@ If you need to fetch your email and you've already configured [notmuch hooks](ht
 import subprocess
 
 def getmail(ui=None):
-    ui.notify("fetchinig email..")
+    ui.notify("fetching email..")
     msg=subprocess.Popen("notmuch new".split(),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
 ```
 
