@@ -253,6 +253,8 @@ If you need to fetch your email and you've already configured [notmuch hooks](ht
 **First** you need to add some code in `alot/hooks.py` in order to define the function getmail
 
 ```
+import subprocess
+
 def getmail(ui=None):
     ui.notify("fetchinig email..")
     msg=subprocess.Popen("notmuch new".split(),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
