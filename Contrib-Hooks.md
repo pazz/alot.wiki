@@ -115,12 +115,12 @@ The hook below uses those to construct unsubscribe mails for mailing lists by
 checking if (in thread mode) the currently highlighted message has a `List-unsubscribe`
 header that contains a mailto-string.
 
-With the hooks defines as below, use `call hooks.unsubscribe()` to trigger the function.
+With the hooks defines as below, use `call hooks.unsubscribe(ui)` to trigger the function.
 This can of course also be bound to a keypress.
 
 
 ```python
-def unsubscribe():
+def unsubscribe(ui):
     """ 
     Unsubscribe from a mailing list.
 
@@ -140,7 +140,7 @@ def unsubscribe():
         if M is not None:
             env = mailto_to_envelope(M.group(1))
             if dtheader is not None:
-                env['From'] = [dtheader]
+                env['From'] = dtheader
             ui.buffer_open(EnvelopeBuffer(ui, env))
     else:
         ui.notify('focussed mail contains no \'List-Unsubscribe\' header',
