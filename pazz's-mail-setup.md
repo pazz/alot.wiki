@@ -230,3 +230,70 @@ account other
  passwordeval /usr/bin/pass mail/other
  port 587
 ```
+
+# Polybar widget
+
+I  have a small custom polybar widget that shows an envelope in varying colour depending on my inbox: 
+My `~/.config/polybar/config` contains the following.
+
+```
+modules-right = mailicon mailicon-unread mailcount
+
+[module/mailcount]
+type = custom/script
+interval = 1
+format-padding = 0
+label = %output:0:2%
+
+exec = ~/.config/polybar/mail count
+click-left = ~/.config/polybar/mail alot
+click-middle = echo middle
+click-right = echo right
+
+[module/mailicon-unread]
+type = custom/script
+interval = 1
+format-foreground = ${colors.background-highlight}
+exec = ~/.config/polybar/mail icon-unread
+click-left = ~/.config/polybar/mail alot
+click-middle = echo middle
+click-right = echo right
+
+[module/mailicon]
+type = custom/script
+interval = 1
+format-foreground = ${colors.foreground-alt}
+exec = ~/.config/polybar/mail icon
+click-left = ~/.config/polybar/mail alot
+click-middle = echo middle
+click-right = echo right
+```
+
+` ~/.config/polybar/mail` is this simple script, which gets infor from notmuch and prints some icon:
+
+```bash
+#!/bin/bash
+
+QUERY="is:inbox and not tag:killed"
+IMG=""
+#"🖂"
+
+UNREAD=$(notmuch count $QUERY and is:unread)
+if [ $1 = "count" ]; then
+   echo $(notmuch count $QUERY)
+elif [ $1 = "icon" ]; then
+   if [ $UNREAD = "0" ]; then
+       echo $IMG
+   else
+       echo ""
+   fi
+elif [ $1 = "icon-unread" ]; then
+   if [ $UNREAD != "0" ]; then
+       echo $IMG
+   else
+       echo ""
+   fi
+elif [ $1 = "alot" ]; then
+   urxvt -e alot search $QUERY &
+fi
+```
