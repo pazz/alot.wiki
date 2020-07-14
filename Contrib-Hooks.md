@@ -136,7 +136,7 @@ def unsubscribe(ui):
     dtheader = e.get('Delivered-To', None)
 
     if uheader is not None:
-        M = re.search(r'<(mailto:\S*)>', uheader)
+        M = re.search(r'<(mailto:\S*?)>', uheader)
         if M is not None:
             env = mailto_to_envelope(M.group(1))
             if dtheader is not None:
