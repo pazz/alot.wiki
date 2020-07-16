@@ -841,3 +841,30 @@ def pre_buffer_open(ui, dbm, buf):
 def post_buffer_focus(ui, dbm, buf, success):
     restore_pos(ui)
 ```
+
+## Ask recipient for read receipt
+
+```python
+# hooks.py
+def toggle_disposition_notification(ui):
+    """
+    Ask to be notified when the email is read
+
+    This hook adds the Disposition-Notification-To header to an envelope.
+    """
+    headers = ui.current_buffer.envelope.headers
+    sender = headers.get('From', '')
+    
+    if headers.get('Disposition-Notification-To', None) is not None:
+        headers.pop('Disposition-Notification-To')
+    else:
+        headers['Disposition-Notification-To'] = sender
+
+    ui.current_buffer.rebuild()
+    ui.update()
+
+# config
+[bindings]
+    [[envelope]]
+        n = call hooks.toggle_disposition_notification(ui)
+```
