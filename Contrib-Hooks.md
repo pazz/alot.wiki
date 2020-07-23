@@ -43,13 +43,16 @@ https://github.com/pazz/alot/issues/395#issuecomment-13859844
 ```python
 import re
 
-async def pre_envelope_send(ui, dbm, _):
+async def pre_envelope_send(ui=None, dbm=None, cmd=None):
     e = ui.current_buffer.envelope
-    if re.match('.*[Aa]ttach', e.body, re.DOTALL) and\
-       not e.attachments:
-        msg = 'no attachments. send anyway?'
+    att = r".*(attach|here's|here\s+is)"
+    if (
+        re.match(att, e.body_txt, re.DOTALL | re.IGNORECASE)
+        and not e.attachments
+    ):
+        msg = 'No attachments. Send anyway?'
         if not (await ui.choice(msg, select='yes')) == 'yes':
-            raise Exception()
+            raise Exception("Send aborted")
 ```
 
 ## Change From: address based on destination
