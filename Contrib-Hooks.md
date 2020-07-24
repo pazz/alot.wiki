@@ -45,7 +45,7 @@ import re
 
 async def pre_envelope_send(ui=None, dbm=None, cmd=None):
     e = ui.current_buffer.envelope
-    att = r".*(attach|here's|here\s+is)"
+    att = r".*(\battach(ed|ing)?\b|\bhere's|\bhere\s+is)"
     if (
         re.match(att, e.body_txt, re.DOTALL | re.IGNORECASE)
         and not e.attachments
