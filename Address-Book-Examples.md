@@ -11,3 +11,37 @@ type = shellcommand
 command = abq.sh
 regexp = '^(?P<email>[^@]+@[^\t]+?) *\t *(?P<name>[^\t]+)(\t.*)?'
 ```
+
+# Import contact "From: address <email.address@xxx.com>" to abook
+
+The abook integration of alot is great, but manually adding new contacts is tedious.  
+
+The following hook extracts the contact of a sender and imports it to the default abook addressbook:
+
+`add_to_abook.py`
+~~~
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import sys
+import os
+from email import policy
+from email.parser import BytesParser
+
+raw = sys.stdin.buffer.read()
+
+msg = BytesParser(policy=policy.default).parsebytes(raw)
+
+text = str(msg.get('From'))
+
+myCmd = 'echo "From: ' + text + '"| abook --add-email-quiet'
+
+print(myCmd)
+os.system(myCmd) 
+~~~
+in the `config`:
+~~~
+[bindings]
+   x = pipeto /home/rob/.config/alot/add_to_abook.py
+~~~
+Behaviour: With the email open (`tread mode`), press `x` to e(x)tract the Sender name/ address (From: ) and to import it to the abook. This hook should work on platforms that support the command line syntax: `echo "From: Donald D. Duck <dduck.jr@disney.com>" | abook --add-email-quiet`.
