@@ -45,3 +45,23 @@ in the `config`:
    x = pipeto /home/rob/.config/alot/add_to_abook.py
 ~~~
 Behaviour: With the email open (`tread mode`), press `x` to e(x)tract the Sender name/ address (From: ) and to import it to the abook. This hook should work on platforms that support the command line syntax: `echo "From: Donald D. Duck <dduck.jr@disney.com>" | abook --add-email-quiet`.
+
+# Contact management with **khard** <https://github.com/scheibler/khard/>
+## Advantages
+- Synchronizing local contacts with my Nextcloud vCard DB is possible.  <https://vdirsyncer.pimutils.org/en/latest/tutorials/>
+- Contacts locally and remotely stored (redundancy/backup).
+- Same address book on all computers.
+- Editing of vCard contacts with kaddressbook (<https://apps.kde.org/kaddressbook/>).
+## Migration of abook contacts
+- export abook DB to vCard file (.vcf) <https://pypi.org/project/abook/>
+- import to NextCloud contacts. 
+## Autocompletion in alot
+Entry in the `.config/alot/config` (for each account):
+~~~
+[[account]] 
+        ...
+        [[[abook]]]
+               type = shellcommand
+               command = khard email --remove-first-line --parsable
+               regexp = '^(?P<email>[^@]+@[^\t]+)\t+(?P<name>[^\t]+)'
+~~~
