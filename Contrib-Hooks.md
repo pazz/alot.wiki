@@ -315,9 +315,9 @@ def _get_raw_html(msg):
 
         raw = string_decode(part.get_payload(decode=True), enc)
 
-        return string_sanitize(raw)
+        return string_sanitize(raw), enc
 
-    return None
+    return None, None
 
 
 # Opens HTML emails in an external browser.
@@ -327,7 +327,7 @@ def open_in_browser(ui=None):
     ui.notify("Opening message in browser...")
     msg = ui.current_buffer.get_selected_message()
 
-    htmlstr = _get_raw_html(msg)
+    htmlstr, enc = _get_raw_html(msg)
 
     if htmlstr == None:
         ui.notify("Email has no html part")
@@ -335,7 +335,7 @@ def open_in_browser(ui=None):
 
     temp = tempfile.NamedTemporaryFile(prefix="alot-",suffix=".html",
                                        delete=False)
-    temp.write(htmlstr.encode("utf-8"))
+    temp.write(htmlstr.encode(enc))
     temp.flush()
     temp.close()
     webbrowser.open(temp.name)
