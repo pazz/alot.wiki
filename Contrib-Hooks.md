@@ -988,3 +988,75 @@ def parse_keydata(keydata):
     [[thread]]
         A = call hooks.import_autocrypt(ui)
 ```
+
+## Preview attachments with fzf
+
+List attachments of an e-mail or a thread with inline preview of images. Require compliant terminal (kitty, iTerm2, Sixel), depends on [fzf](https://github.com/junegunn/fzf/blob/master/bin/fzf-preview.sh). Customize your [fzf-preview.sh](https://github.com/junegunn/fzf/blob/master/bin/fzf-preview.sh). Opens attachment with `xdg-open`. Skips attachments without a filename.
+
+```python
+import os
+import tempfile
+import subprocess
+
+
+def _preview_attachemnts(emails):
+    directory = tempfile.TemporaryDirectory(prefix="alot-", suffix="-attachments")
+
+    for email in emails:
+        for part in email.walk():
+            # multipart/* are just containers
+            if part.get_content_maintype() == "multipart":
+                continue
+            filename = part.get_filename()
+            if filename:
+                with open(
+                    os.path.join(directory.name, os.path.basename(filename)), "wb"
+                ) as fp:
+                    fp.write(part.get_payload(decode=True))
+
+    # fzf is interactive, capture_output doesn't work out of the box
+    resultfile = tempfile.NamedTemporaryFile(mode="w", suffix="fzf", prefix="alot-")
+    with open(resultfile.name, "w") as outfile:
+        result = subprocess.run(
+            [
+                "fzf",
+                "--preview",
+                "fzf-preview.sh {}",
+                "--preview-window",
+                "up,80%",
+            ],
+            cwd=directory.name,
+            stdout=outfile,
+        )
+
+    if result.returncode == 0:
+        with open(resultfile.name) as f:
+            for line in f:
+                filename = line.rstrip("\n")
+                subprocess.run(["xdg-open", os.path.join(directory.name, filename)])
+    resultfile.close()
+
+
+def preview_attachments(ui=None):
+    if not ui:
+        return
+
+    ui.notify("Listing attachments…")
+    if ui.current_buffer.modename == "thread":
+        messages = [ui.current_buffer.get_selected_message()]
+    elif ui.current_buffer.modename == "search":
+        messages = ui.current_buffer.get_selected_thread().get_messages()
+    else:
+        return
+
+    emails = [msg.get_email() for msg in messages]
+    _preview_attachemnts(emails)
+```
+Configuration
+```dosini
+[[search]]
+v = call hooks.preview_attachments(ui)
+
+[[thread]]
+v = call hooks.preview_attachments(ui)
+```
