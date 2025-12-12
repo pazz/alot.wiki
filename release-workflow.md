@@ -1,35 +1,32 @@
 ## 0. ensure that tests pass
-both on travis and locally: 
+both on [GitHub Actions](https://github.com/pazz/alot/actions) and locally:
+```sh
+python -m unittest
+# or
+nix flake check
 ```
-./setup.py test
-```
+
 
 ## 1. update NEWS file.
 It should list only user-relevant changes.
 
 
-## 2. bump version
-```
-vim alot/__init__.py
-git commit -m "bump version string" .
-git push
-```
-
-## 3. tag release
-```
-git tag -s 0.8 -m "tag v0.8"      
+## 2. tag release
+```sh
+git tag -s 0.8 -m "tag v0.8"
 git push --tags
 ```
 
 
-## 4. make release on github
+## 3. make release on github
 Go to https://github.com/pazz/alot/releases/new
 * use existing tag 0.8 as base
 * use "v0.8" as name
 * description = topmost entry from the NEWS file here.
+* let github generate an automatic listing of changes from the git history
 
 
-## 5. sign release files
+## 4. sign release files
 ```
 mkdir tmp && cd tmp
 wget https://github.com/pazz/alot/archive/0.8.zip
@@ -39,6 +36,18 @@ gpg --armor --detach-sign --local-user patricktotzke 0.8.tar.gz
 
 ```
 Then go to https://github.com/pazz/alot/releases again and attach the *.asc files to the release.
+
+
+## 5. publish release on PyPI
+
+1. check out the tag explicitly so that the version in the dist file is right:
+   `git checkout v0.8`
+1. generate the python package files: `python -m build`
+1. check the files: `twine check dist/*`
+1. upload the files to test.pypi.org: `twine upload --repository-url
+   https://test.pypi.org/legacy/ dist/alot-0.8*`
+1. upload the files to pypi.org: `twine upload --repository-url
+   https://pypi.org/legacy/ dist/alot-0.8*`
 
 
 ## 6. send release mail
