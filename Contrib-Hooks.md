@@ -1060,3 +1060,66 @@ v = call hooks.preview_attachments(ui)
 [[thread]]
 v = call hooks.preview_attachments(ui)
 ```
+
+## Automatic dark mode
+
+This code watches the `org.freedesktop.appearance.color-scheme` key in the XDG Desktop Portal. It requires the [dbus-fast](https://pypi.org/project/dbus-fast/) library.
+
+Note that this will not work in the currently released version of `alot` (0.12), but should work with later releases that have the `theme` command.
+
+
+```python
+import asyncio
+import functools
+import logging
+
+from alot.commands.globals import ThemeCommand
+from dbus_fast.aio import MessageBus
+
+THEME_LOOKUP = {
+    0: "solarized-light",  # 0: no preference
+    1: "solarized-dark",  # 1: prefer dark
+    2: "solarized-light",  # 2: prefer light
+}
+
+async def loop_hook(ui):
+    """Called periodically by alot."""
+    loop = asyncio.get_running_loop()
+    asyncio.run_coroutine_threadsafe(_watch_color_scheme(ui), loop)
+
+async def _watch_color_scheme(ui):
+    bus = await MessageBus().connect()
+
+    proxy_object = bus.get_proxy_object(
+        "org.freedesktop.portal.Desktop",
+        "/org/freedesktop/portal/desktop",
+        await bus.introspect(
+            "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop"
+        ),
+    )
+    interface = proxy_object.get_interface("org.freedesktop.portal.Settings")
+
+    variant = await interface.call_read_one(
+        "org.freedesktop.appearance", "color-scheme"
+    )
+    theme_name = THEME_LOOKUP[variant.value]
+    await ui.apply_command(ThemeCommand(theme_name=theme_name))
+
+    on_setting_changed = _get_on_setting_changed(ui)
+    interface.off_setting_changed(on_setting_changed)
+    interface.on_setting_changed(on_setting_changed)
+
+
+@functools.cache
+def _get_on_setting_changed(ui):
+    def on_setting_changed(namespace, key, variant):
+        if (namespace, key) == ("org.freedesktop.appearance", "color-scheme"):
+            theme_name = THEME_LOOKUP[variant.value]
+            loop = asyncio.get_running_loop()
+            asyncio.run_coroutine_threadsafe(
+                ui.apply_command(ThemeCommand(theme_name=theme_name)), loop
+            )
+            logging.info(f"on_setting_change: {theme_name}")
+
+    return on_setting_changed
+```
