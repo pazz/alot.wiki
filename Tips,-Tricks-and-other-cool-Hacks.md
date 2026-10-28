@@ -47,7 +47,7 @@ Alot doesn't handle hyperlinks itself, instead an external program is [urlscan](
 ```
 [bindings]
     [[thread]]
-        v = pipeto urlscan 2>/dev/null
+        v = pipeto --shell 'urlscan 2>/dev/null'
 ```
 
 Another alternative is the older `urlview` program, which works much the same way but doesn't provide context.

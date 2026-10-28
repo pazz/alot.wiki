@@ -1,14 +1,16 @@
 # User-Contributed Hooks
 
+Set `hooksfile` in your config to use any of these. A hooks file holds one function per hook name, so if you take several sections that define the same hook (for example `pre_envelope_send`), merge their bodies into one function. If the file fails to import, for instance because of a missing module, the hooks after the failing line are not loaded.
+
 ## Auto-Bcc
 https://github.com/pazz/alot/issues/563#issuecomment-13717496
 ```python
-async def pre_envelope_send(ui, dbm):                                                 
-        ADDR = "some@mail.com"                                   
-        BCC_ADDR = "mail@example.org"                               
-        from_fulladdr = ui.current_buffer.envelope.get_all("From")[0]           
-        if ADDR in from_fulladdr:                                               
-                ui.current_buffer.envelope.add("Bcc:", BCC_ADDR)
+async def pre_envelope_send(ui, dbm, cmd):
+        ADDR = "some@mail.com"
+        BCC_ADDR = "mail@example.org"
+        from_fulladdr = ui.current_buffer.envelope.get_all("From")[0]
+        if ADDR in from_fulladdr:
+                ui.current_buffer.envelope.add("Bcc", BCC_ADDR)
 ```
 
 
@@ -20,28 +22,12 @@ def pre_buffer_focus(ui, dbm, buf):
 		buf.rebuild()
 ```
 
-## Save marked position in search buffer
-To maintain the position of focus in a search buffer after you open another buffer and return to the search buffer use the following hooks (based on [pull request #633](https://github.com/pazz/alot/pull/633))
-```python
-def pre_buffer_open(ui, dbm, buf):
-    current = ui.current_buffer
-    if isinstance(current, alot.buffers.SearchBuffer):
-        current.focused_thread = current.get_selected_thread()   # remember focus
-
-def post_buffer_focus(ui, dbm, buf, success):
-    if success and hasattr(buf, "focused_thread"):  # if buffer has saved focus
-        if buf.focused_thread is not None:
-            tid = buf.focused_thread.get_thread_id() 
-            for pos, tlw in enumerate(buf.threadlist.get_lines()):
-                if tlw.get_thread().get_thread_id() == tid:
-                    buf.body.set_focus(pos)
-                    break
-```
-
 ## Check for missing attachment before sending
 https://github.com/pazz/alot/issues/395#issuecomment-13859844
 ```python
 import re
+
+from alot.commands import CommandCanceled
 
 async def pre_envelope_send(ui=None, dbm=None, cmd=None):
     e = ui.current_buffer.envelope
@@ -52,7 +38,7 @@ async def pre_envelope_send(ui=None, dbm=None, cmd=None):
     ):
         msg = 'No attachments. Send anyway?'
         if not (await ui.choice(msg, select='yes')) == 'yes':
-            raise Exception("Send aborted")
+            raise CommandCanceled()
 ```
 
 ## Change From: address based on destination
@@ -61,9 +47,9 @@ Sometimes you want to change your From address based on where is the destination
 import re
 
 transitions = [
-    ('.*work-domain\.com.*',
+    (r'.*work-domain\.com.*',
      'Your Name <from@work-domain.com>'),
-    ('.*devel-list@project.com.*',
+    (r'.*devel-list@project\.com.*',
      'Your Name <from@project.com>')
     ]
 
@@ -88,16 +74,17 @@ it using `call`:
 
 ```python
 import re
-import urllib2
+import urllib.request
 
 
 def github_mark_read(ui):
     msg = ui.current_buffer.get_selected_message()
-    msgtext = str(msg.get_email())
-    r = r"img src='(https://github.com/notifications/beacon/.*.gif)'"
+    html = msg.get_email().get_body(('html',))
+    msgtext = html.get_content() if html else ''
+    r = r"""img src=["'](https://github\.com/notifications/beacon/[^"']*\.gif)["']"""
     beacons = re.findall(r, msgtext)
     if beacons:
-        urllib2.urlopen(beacons[0])
+        urllib.request.urlopen(beacons[0])
         ui.notify('removed from github notifications:\n %s' % beacons[0])
 ```
 If you want to mark the focussed message (in thread mode) as read by hitting `$`,
@@ -112,8 +99,7 @@ add the following to the binding section of the config:
 ## Automatically construct list unsubscribe mails
 https://github.com/pazz/alot/issues/656
 
-Recent branches of alot (`0.3.5-feature-mailto-666`)
-contain helpers `alot.helper.parse_mailto` and `alot.helper.mailto_to_envelope`.
+alot provides the helpers `alot.helper.parse_mailto` and `alot.helper.mailto_to_envelope`.
 The hook below uses those to construct unsubscribe mails for mailing lists by
 checking if (in thread mode) the currently highlighted message has a `List-unsubscribe`
 header that contains a mailto-string.
@@ -123,8 +109,11 @@ This can of course also be bound to a keypress.
 
 
 ```python
+import re
+
+
 def unsubscribe(ui):
-    """ 
+    """
     Unsubscribe from a mailing list.
 
     This hook reads the 'List-Unsubscribe' header of a mail in thread mode,
@@ -148,40 +137,6 @@ def unsubscribe(ui):
     else:
         ui.notify('focussed mail contains no \'List-Unsubscribe\' header',
                   'error')
-```
-
-## Translate Message body via google translate (goslate):
-**update 09/2017: This does not work any more. Apparently google has shut down the API that the goslate package uses.
-"Free lunch is over. Thanks for using." (https://pypi.python.org/pypi/goslate)**
-A possible alternative is to use the [google API](https://developers.google.com/api-client-library/python/apis/translate/v2) in combination with a dev key directly. Contributions welcome!
-
-
-```
-[bindings]
-[[thread]]
-', t' = "call hooks.translate(ui)"
-```
-
-the hook code is below. It uses google translate via goslate: https://pypi.python.org/pypi/goslate .
-
-```python
-def translate(ui, targetlang='en'):
-    # get msg content
-    msg = ui.current_buffer.get_selected_message()
-    msgtext = msg.accumulate_body()
-
-    # translate
-    import goslate
-    gs = goslate.Goslate()
-    tmsg = gs.translate(msgtext, targetlang)
-
-    # replace message widgets content
-    mt=ui.current_buffer.get_selected_messagetree()
-    mt.replace_bodytext(tmsg)
-    mt.refresh()
-
-    # refresh the thread buffer
-    ui.current_buffer.refresh()
 ```
 
 ## reply to an email with PGP inline encryption or with PGP inline signature
@@ -235,6 +190,7 @@ def text_quote(message):
 The debbugs bug tracking system as used by gnu.org and debian.org is controlled via email. By default messages to a bug result in an acknowledgement email. To prevent these emails, the `X-Debbugs-No-Ack` header has to be added to the emails to the bug server. The following hook automatically adds this header to all emails to xxxxxx@bugs.debian.org:
 
 ```python
+import re
 from email.utils import getaddresses
 async def pre_envelope_send(ui, dbm, cmd):
     e = ui.current_buffer.envelope
@@ -251,23 +207,13 @@ async def pre_envelope_send(ui, dbm, cmd):
 ```
 
 ## Getting new msg while alot is running
-If you need to fetch your email and you've already configured [notmuch hooks](https://notmuchmail.org/manpages/notmuch-hooks-5/) you may want to add a hook in alot in order to run `notmuch new` and fetch the new email when you press a key.
+If you need to fetch your email and you've already configured [notmuch hooks](https://notmuchmail.org/manpages/notmuch-hooks-5/) you may want alot to run `notmuch new` and fetch the new email when you press a key.
 
-**First** you need to add some code in `alot/hooks.py` in order to define the function getmail
-
-```
-import subprocess
-
-def getmail(ui=None):
-    ui.notify("fetching email..")
-    msg=subprocess.Popen("notmuch new".split(),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-```
-
-**Then** you can map a key in order to do get your emails just adding the following line in your `alot/config` file
+Bind a key to run `notmuch new` without blocking alot and then refresh the current buffer, in the `[bindings]` section of `~/.config/alot/config` (`G` replaces the default `move last`):
 
 ```
 [bindings]
-   G = call hooks.getmail(ui)
+   G = shellescape --thread=true 'notmuch new'; refresh
 ```
 
 ## Knowing which version/branch/commit of alot you are using
@@ -279,7 +225,7 @@ import subprocess
 def version_notification(ui):
     dn = os.path.dirname
     directory = dn(dn(alot.__file__))
-    output = lambda *x: subprocess.check_output(x, cwd=directory).strip()
+    output = lambda *x: subprocess.check_output(x, cwd=directory, text=True).strip()
     commit = output('git', 'describe', '--tags')
     branch = output('git', 'rev-parse', '--abbrev-ref', 'HEAD')
     ui.notify('Version:    {}\nGit commit: {}\nGit branch: {}'.format(
@@ -403,7 +349,8 @@ def temp_gpg_context():
         # Kill any gpg-agent's that have been opened
         lookfor = 'gpg-agent --homedir {}'.format(tempdir)
         out = subprocess.check_output(['ps', 'xo', 'pid,cmd'],
-                                      stderr=open('/dev/null', 'w'))
+                                      stderr=open('/dev/null', 'w'),
+                                      text=True)
         for each in out.strip().split('\n'):
             pid, cmd = each.strip().split(' ', 1)
             if cmd.startswith(lookfor):
@@ -414,9 +361,9 @@ def temp_gpg_context():
 async def import_keys(ui):
     ui.notify('Looking for keys in message...')
     m = ui.current_buffer.get_selected_message()
-    content = m.get_text_content()
+    content = m.get_body_text()
     attachments = m.get_attachments()
-    inline = _get_inline_keys(content)
+    inline = [k.encode() for k in _get_inline_keys(content)]
     attached = _get_attached_keys(attachments)
     keys = inline + attached
 
@@ -636,7 +583,7 @@ def apply_patch(ui):
     try:
         subprocess.check_output(
             ['git', '-C', os.path.expanduser(config['directory']), 'am', '-3', filename],
-            stderr=subprocess.STDOUT)
+            stderr=subprocess.STDOUT, text=True)
     except Exception as e:
         ui.notify('Failed to apply patch. Reason:' + str(e), priority='error')
         logging.debug('git am output: ' + e.output)
@@ -656,51 +603,33 @@ That said, the following measures intend to make all messages leave your compute
 
 There are other ways to handle this (example: randomize time, use generic user-agent, etc). Feel free to improve these examples if you have nice ideas. :-)
 
-First, set an empty (or generic custom) user agent configuration in `~/.config/alot/config`:
+First, set an empty (or generic custom) user agent, and a neutral Message-ID domain for each account, in `~/.config/alot/config`:
 
 ```
 user_agent =
+
+[accounts]
+    [[myaccount]]
+        message_id_domain = localhost
 ```
 
-Then, add the following hook to `~/.config/alot/hooks.py`:
+Then, add the following hook to `~/.config/alot/hooks.py`. alot only adds a Date header (in local time) if the envelope has none:
 
 ```python
-import random
-import time
+from email.utils import formatdate
 
 
-async def anonymize_message(ui, dbm, cmd):                                      
-    anonymize_message_id(ui, dbm, cmd)                                          
-    anonymize_date(ui, dbm, cmd)                                                
-                                                                                
-                                                                                
-def anonymize_message_id(ui, dbm, cmd):                                         
-    headers = ui.current_buffer.envelope.headers                                
-    timeval = int(time.time()*100)                                              
-    pid = random.getrandbits(15)                                                
-    randint = random.getrandbits(64)                                            
-    if 'Message-ID' not in headers:                                             
-        msgid = '<{}.{}.{}>@localhost'.format(timeval, pid, randint)            
-        headers.update({'Message-ID': [msgid]})                                 
-                                                                                
-                                                                                
-def anonymize_date(ui, dbm, cmd):                                               
-    # there's currently no way to modify the date in a hook before the message  
-    # is sent, so our option is to monkey-patch the formatdate function and     
-    # make it ignore localization.                                              
-    from email import utils                                                     
-    formatdate = utils.formatdate                                               
-                                                                                
-    def anonymized_formatdate(*args, **kwargs):                                 
-        kwargs['localtime'] = False                                             
-        return formatdate(*args, **kwargs)                                      
-                                                                                
-    utils.formatdate = anonymized_formatdate
+async def pre_envelope_send(ui, dbm, cmd):
+    envelope = ui.current_buffer.envelope
+    if 'Date' not in envelope:
+        envelope.add('Date', formatdate())  # UTC, hides your timezone
 ```
 
 ## Mimic Gmail's reply/forward prefix
 
 ```python
+from alot.db.utils import decode_header
+
 def reply_prefix(*args, **kwargs):
   # On Tue, 9 Apr 2019 at 18:17 John Doe, <john.doe@example.com> wrote:
   return "On {2:%a, %-d %b %Y at %H:%M} {0}, <{1}> wrote:\n\n".format(*args)
@@ -711,9 +640,8 @@ def forward_prefix(*args, **kwargs):
   # Date: Wed, 10 Apr 2019 at 00:23
   # Subject: Re: Cool mail
   # To: Jane Doe <jane.doe@example.com>
-  # requires patched alot (https://github.com/pazz/alot/pull/1390)
-  subject = alot.db.utils.decode_header(kwargs["message"].get("Subject", ""))
-  to = alot.db.utils.decode_header(kwargs["message"].get("To", ""))
+  subject = decode_header(kwargs["message"].get("Subject", ""))
+  to = decode_header(kwargs["message"].get("To", ""))
   return (" ---------- Forwarded message ---------\n"
              " From: {0} <{1}>\n"
              " Date: {2:%a, %-d %b %Y at %H:%M}\n"
@@ -912,11 +840,11 @@ async def pre_envelope_send(ui, dbm, cmd):
     key = subprocess.check_output(
         ['gpg', '--export', '--export-options', 'export-minimal,no-export-attributes', fpr])
     keydata = b64encode(key).decode('utf-8', 'replace')
-    keydata = '\n '.join(
+    keydata = ' '.join(
         [keydata[i:i+num_cols] for i in range(0, len(keydata), num_cols)])
     envelope.add(
         'Autocrypt',
-        "addr=%s;prefer-encrypt=%s;keydata=\n %s"
+        "addr=%s;prefer-encrypt=%s;keydata=%s"
         % (address, prefer_encrypt, keydata))
 
 
@@ -1000,7 +928,8 @@ import subprocess
 
 
 def _preview_attachemnts(emails):
-    directory = tempfile.TemporaryDirectory(prefix="alot-", suffix="-attachments")
+    # kept after return: xdg-open may hand the file to a viewer that reads it later
+    directory = tempfile.mkdtemp(prefix="alot-", suffix="-attachments")
 
     for email in emails:
         for part in email.walk():
@@ -1010,7 +939,7 @@ def _preview_attachemnts(emails):
             filename = part.get_filename()
             if filename:
                 with open(
-                    os.path.join(directory.name, os.path.basename(filename)), "wb"
+                    os.path.join(directory, os.path.basename(filename)), "wb"
                 ) as fp:
                     fp.write(part.get_payload(decode=True))
 
@@ -1025,7 +954,7 @@ def _preview_attachemnts(emails):
                 "--preview-window",
                 "up,80%",
             ],
-            cwd=directory.name,
+            cwd=directory,
             stdout=outfile,
         )
 
@@ -1033,7 +962,7 @@ def _preview_attachemnts(emails):
         with open(resultfile.name) as f:
             for line in f:
                 filename = line.rstrip("\n")
-                subprocess.run(["xdg-open", os.path.join(directory.name, filename)])
+                subprocess.run(["xdg-open", os.path.join(directory, filename)])
     resultfile.close()
 
 
@@ -1050,7 +979,8 @@ def preview_attachments(ui=None):
         return
 
     emails = [msg.get_email() for msg in messages]
-    _preview_attachemnts(emails)
+    with ui.paused():
+        _preview_attachemnts(emails)
 ```
 Configuration
 ```dosini
