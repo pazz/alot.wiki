@@ -30,7 +30,7 @@ To read such emails, the following keybinding can be used:
 ```
 [bindings]
     [[thread]]
-        d = pipeto 'gpg --use-agent -d | less'
+        d = pipeto --shell 'gpg --use-agent -d | less'
 ```
 
 ## Queuing messages when responding offline
