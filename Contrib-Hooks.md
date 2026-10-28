@@ -793,8 +793,11 @@ def toggle_disposition_notification(ui):
 
     ui.current_buffer.rebuild()
     ui.update()
+```
 
-# config
+In the config:
+
+```
 [bindings]
     [[envelope]]
         n = call hooks.toggle_disposition_notification(ui)
@@ -910,8 +913,11 @@ def parse_keydata(keydata):
 
     shutil.rmtree(gpghome)
     return (k.fpr, uids, keybytes)
+```
 
-# config
+In the config:
+
+```
 [bindings]
     [[thread]]
         A = call hooks.import_autocrypt(ui)
