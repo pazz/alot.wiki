@@ -4,7 +4,7 @@ Here are some examples how users configured their address books.  The most basic
 
 I (@lucc) use a custom shell script which queries email addresses from several sources much like the old [lbdb](https://www.spinnaker.de/lbdb/).  But my script also caches the email addresses in order to be fast even with slow backends. It is [published here](https://github.com/lucc/abq)
 
-The alot config for this is strait forward, because the script uses mutt's format.
+The alot config for this is straightforward, because the script uses mutt's format.
 ```
 [[[abook]]]
 type = shellcommand
@@ -21,23 +21,16 @@ The following hook extracts the contact of a sender and imports it to the defaul
 `add_to_abook.py`
 ~~~
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
+import subprocess
 import sys
-import os
 from email import policy
 from email.parser import BytesParser
 
-raw = sys.stdin.buffer.read()
-
-msg = BytesParser(policy=policy.default).parsebytes(raw)
-
-text = str(msg.get('From'))
-
-myCmd = 'echo "From: ' + text + '"| abook --add-email-quiet'
-
-print(myCmd)
-os.system(myCmd) 
+msg = BytesParser(policy=policy.default).parsebytes(sys.stdin.buffer.read())
+sender = str(msg.get('From', ''))
+# pass the header on stdin, never through a shell: it is written by the sender
+subprocess.run(['abook', '--add-email-quiet'],
+               input=f'From: {sender}\n', text=True, check=True)
 ~~~
 in the `config`:
 ~~~
